@@ -1,14 +1,68 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>未完成博物馆</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#393025,#0b121c 65%);color:#e9dbb9;font-family:serif}main{max-width:600px;padding:36px;text-align:center}h1{letter-spacing:.15em;font-weight:400}p{line-height:1.9}button{background:#b79756;color:#111a23;border:0;border-radius:24px;padding:12px 24px;cursor:pointer}</style></head><body><main><p aria-hidden="true">✧</p><h1>未完成博物馆</h1><p id="status" role="status">正在为你点亮展馆…</p><button id="retry" hidden>重新打开</button><noscript>请启用 JavaScript 后打开这座展馆。</noscript></main><script>(async()=>{
- const parts=[{"name":"museum-01.txt","size":699000},{"name":"museum-02.txt","size":699000},{"name":"museum-03.txt","size":699000},{"name":"museum-04.txt","size":104216}],expected='1f129e53eae196159501b7928b14346eed4861989106dab19d8af06a7c84fe51',status=document.getElementById('status'),retry=document.getElementById('retry');
- retry.onclick=()=>location.reload();
- try{
-  const chunks=new Array(parts.length);let next=0,done=0;
-  async function worker(){while(next<parts.length){const i=next++,part=parts[i];const response=await fetch(part.name+'?v='+expected.slice(0,12),{cache:'no-store'});if(!response.ok)throw Error('无法读取 '+part.name+'（'+response.status+'），请检查这些文件是否全部上传到仓库根目录。');const b=await response.arrayBuffer();if(b.byteLength!==part.size)throw Error(part.name+' 内容不完整，请重新上传该文件。');chunks[i]=new Uint8Array(b);status.textContent='正在点亮展馆 · '+(++done)+' / '+parts.length;}}
-  await Promise.all(Array.from({length:4},worker));
-  const all=new Uint8Array(2201216);let offset=0;for(const b of chunks){all.set(b,offset);offset+=b.length;}
-  if(!globalThis.crypto?.subtle)throw Error('请使用 HTTPS 地址及新版浏览器打开。');
-  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',all)),x=>x.toString(16).padStart(2,'0')).join('');
-  if(digest!==expected)throw Error('网站文件版本不一致，请将同一份压缩包的全部文件上传后重试。');
-  const html=new TextDecoder('utf-8',{fatal:true}).decode(all);document.open();document.write(html);document.close();
- }catch(e){status.textContent='展馆暂时无法打开：'+e.message;retry.hidden=false;}
-})();</script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111a29">
+<meta name="description" content="一座由想象力持续扩建的魔法图书馆，收藏未完成的故事，让创意继续生长。">
+<title>未完成博物馆</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 25%,#3a3327 0%,#18232b 36%,#0b121c 72%);color:#ecdfbc;font-family:system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(100%,480px);padding:32px;text-align:center}.seal{width:104px;height:104px;display:grid;place-items:center;margin:0 auto 24px;border:1px solid #c6a66b66;border-radius:50%;font:62px Georgia,serif;color:#e8c98d;box-shadow:0 0 55px #b8975622;position:relative}.seal:before{content:"";position:absolute;inset:-9px;border:1px solid #c6a66b30;border-radius:50%;animation:breathe 3s ease-in-out infinite}
+.kicker{font:11px Georgia,serif;letter-spacing:3px;color:#c6a66b}h1{letter-spacing:.12em;font:400 clamp(28px,7vw,42px)/1.45 "Songti SC",SimSun,serif;margin:12px 0 20px}p{line-height:1.8;font-size:14px;overflow-wrap:anywhere}.meter{display:block;width:min(240px,100%);height:4px;margin:24px auto 10px;accent-color:#c6a66b;appearance:none;border:0;background:#c6a66b22;border-radius:20px;overflow:hidden}.meter::-webkit-progress-bar{background:#c6a66b22}.meter::-webkit-progress-value{background:#d8b779}.meter::-moz-progress-bar{background:#d8b779}.hint{color:#b8ad98;font-size:12px}button{background:#c6a66b;color:#111a23;border:0;border-radius:24px;padding:12px 24px;min-height:44px;cursor:pointer;font:inherit}button:focus-visible{outline:2px solid #f5dba0;outline-offset:4px}[hidden]{display:none!important}@keyframes breathe{50%{opacity:.35;transform:scale(1.08)}}@media(prefers-reduced-motion:reduce){.seal:before{animation:none}}
+</style>
+</head>
+<body><main>
+<div class="seal" aria-hidden="true">✧</div><div class="kicker">THE UNFINISHED MUSEUM</div>
+<h1>未完成博物馆</h1><p id="status" role="status" aria-live="polite">正在为你点亮展馆…</p>
+<progress id="meter" class="meter" max="2201216" value="0" aria-label="展馆资源加载进度"></progress>
+<p class="hint" id="hint">正在准备展馆资源</p><button id="retry" hidden>重新打开</button><noscript>请启用 JavaScript 后打开这座展馆。</noscript>
+</main>
+<script>
+(() => {
+ const parts=[{name:'museum-01.txt',size:699000},{name:'museum-02.txt',size:699000},{name:'museum-03.txt',size:699000},{name:'museum-04.txt',size:104216}];
+ const expected='1f129e53eae196159501b7928b14346eed4861989106dab19d8af06a7c84fe51';
+ const total=parts.reduce((sum,p)=>sum+p.size,0);
+ const status=document.getElementById('status'),retry=document.getElementById('retry'),meter=document.getElementById('meter'),hint=document.getElementById('hint');
+ // Presentation-only overrides; the checked museum payload and its storage keys remain untouched.
+ const polish='<style id="museum-experience-v2">'+
+ 'body{font-size:15px}body .page-heading p,body .section-heading p,body .room p,body .local-notice{font-size:13px;line-height:1.85}body .artifact-label p{font-size:12px;line-height:1.75}body .artifact-label small,body .artifact-label>span,body .result-line{font-size:11px}body .work-aside dd{font-size:13px}body .work-aside dt{font-size:12px}body .story,body .reader-text{line-height:2.15}body .header-actions .icon-button{min-width:40px;min-height:40px}body .filter-list button{min-height:40px}body .search-box input{min-width:0;font-size:14px}body .search-row select{font-size:13px}body .gold,body .outline{min-height:44px}body .artifact-open:focus-visible{outline-offset:4px}body .hero{height:auto;min-height:max(650px,calc(100svh - 150px));max-height:none;padding-bottom:180px}body .hero-cta{margin-top:30px;flex-wrap:wrap}body .hero-sub{line-height:1.9}body .hero-bottom{bottom:52px}body .hero-note{max-width:220px}body .room{min-height:280px}body .room p{max-width:32em}body .pages-notice{font-size:12px;line-height:1.65}'+
+ '@media(min-width:801px) and (max-height:800px){body .hero .hero-mark{width:190px;height:130px;margin:12px auto}body .hero-mark .museum-logo{width:130px;height:130px}body .hero{padding-top:28px}body .hero-note{bottom:150px}body .hero-side{bottom:135px}}'+
+ '@media(max-width:800px){body .hero{min-height:0;max-height:none;height:auto;padding:54px 18px 28px;display:flex;flex-direction:column;align-items:center;gap:0}body .hero .hero-mark{margin:16px auto 12px}body .hero .hero-sub{margin:18px 0 0;font-size:14px;letter-spacing:.4px}body .hero-cta{margin-top:22px;gap:12px;justify-content:center}body .hero-cta a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}body .hero-side,body .hero-note,body .floating-page{display:none}body .hero-bottom{position:static;transform:none;width:100%;max-width:440px;gap:12px;margin:30px auto 0;padding-top:14px}body .hero-bottom>div{flex:1;min-width:0}body .hero-bottom span{font-size:10px;line-height:1.5}body .scroll-cue{position:static;transform:none;margin:20px auto 0;padding:8px}body .hero .home-map-trigger{top:9px;right:12px}body .rooms,body .featured{padding:42px 5%}body .section-heading{margin-bottom:24px}body .section-heading h2{font-size:23px;line-height:1.6}body .room{min-height:215px;padding:26px}body .room h3{font-size:24px}body .artifact-grid{gap:24px 15px}body .artifact-label{padding:14px 3px 0}body .artifact-label h3{font-size:16px;line-height:1.55;overflow-wrap:anywhere}body .artifact-label p{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}body .search-row{gap:8px;flex-wrap:wrap}body .search-box{width:auto;flex:1 1 180px;min-width:0}body .search-row select{width:auto;max-width:100%}body .reader-navigation button{min-height:44px;font-size:12px}body .reader-text,body .story{font-size:15px}body .reading-content{overflow-wrap:anywhere}body input:not([type=checkbox]):not([type=radio]):not([type=file]),body textarea,body select{font-size:16px}body .pages-notice{font-size:11px}body .header-actions .icon-button{min-width:36px;min-height:40px}body .header-actions .language-toggle{min-height:40px}body .header-actions .outline{min-height:40px}body .header-actions{flex-shrink:0}body header .brand{min-width:0}body .brand-wordmark{white-space:normal;overflow-wrap:anywhere}body .brand-wordmark small{white-space:normal}}'+
+ '@media(max-width:380px){body header{padding-inline:9px;gap:5px}body .brand{gap:5px;font-size:13px}body .brand .sigil{width:32px;height:32px;flex:0 0 32px}body .brand-wordmark small{display:none}body .hero h1{font-size:30px}body .hero .hero-kicker{font-size:9px;letter-spacing:2px}body .hero-cta .gold{padding-inline:18px;gap:12px}}'+
+ '</style>';
+ let loading=false;
+ async function load(fresh=false){
+  if(loading)return;loading=true;
+  retry.hidden=true;meter.hidden=false;meter.value=0;
+  status.textContent='正在为你点亮展馆…';hint.textContent='正在准备展馆资源';
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+  try{
+   if(!globalThis.crypto?.subtle)throw Error('请使用 HTTPS 地址及新版浏览器打开。');
+   let loaded=0;
+   const chunks=await Promise.all(parts.map(async part=>{
+    const response=await fetch(part.name+'?v='+expected.slice(0,12),{cache:fresh?'reload':'default',signal:controller.signal});
+    if(!response.ok)throw Error('无法读取 '+part.name+'（HTTP '+response.status+'）。');
+    const b=new Uint8Array(await response.arrayBuffer());
+    if(b.byteLength!==part.size)throw Error(part.name+' 内容不完整。');
+    loaded+=b.byteLength;meter.value=loaded;hint.textContent=Math.floor(100*loaded/total)+'% · 展馆资源';
+    return b;
+   }));
+   status.textContent='正在校验展馆内容…';
+   const all=new Uint8Array(total);let offset=0;for(const b of chunks){all.set(b,offset);offset+=b.length;}
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',all)),x=>x.toString(16).padStart(2,'0')).join('');
+   if(digest!==expected)throw Error('网站文件版本不一致。请尝试重新打开。');
+   const html=new TextDecoder('utf-8',{fatal:true}).decode(all);
+   if(!html.includes('</head>'))throw Error('展馆页面格式不完整。');
+   const enhanced=html.replace('</head>',polish+'</head>');
+   clearTimeout(timer);document.open();document.write(enhanced);document.close();
+  }catch(e){
+   controller.abort();meter.hidden=true;
+   status.textContent=e.name==='AbortError'?'展馆加载超时，请检查网络后重试。':'展馆暂时无法打开：'+e.message;
+   hint.textContent='重试不会清除你的本地藏品。';retry.hidden=false;
+  }finally{clearTimeout(timer);loading=false;}
+ }
+ retry.onclick=()=>load(true);load();
+})();
+</script>
+</body></html>

@@ -9,6 +9,6 @@
   if(!globalThis.crypto?.subtle)throw Error('请使用 HTTPS 地址及新版浏览器打开。');
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',all)),x=>x.toString(16).padStart(2,'0')).join('');
   if(digest!==expected)throw Error('网站文件版本不一致，请将同一份压缩包的全部文件上传后重试。');
-  const html=new TextDecoder('utf-8',{fatal:true}).decode(all);document.open();document.write(html);document.close();
+  const html=new TextDecoder('utf-8',{fatal:true}).decode(all);document.open();document.write(html.replace('</head>',"<style>/* The two entrances are separate rooms within the same library. */\n.room.room-public {\n  background-image:\n    linear-gradient(90deg, rgba(5, 13, 24, .66), rgba(5, 13, 24, .31) 50%, rgba(5, 13, 24, .05)),\n    linear-gradient(0deg, rgba(5, 13, 24, .46), transparent 75%),\n    url('assets/room-public-v1.webp');\n  background-position: center;\n  background-size: cover;\n  filter: none;\n}\n.room.room-private {\n  background-image:\n    linear-gradient(90deg, rgba(15, 11, 10, .56), rgba(15, 11, 10, .19) 50%, rgba(15, 11, 10, .04)),\n    linear-gradient(0deg, rgba(10, 10, 14, .38), transparent 75%),\n    url('assets/room-private-v1.webp');\n  background-position: center;\n  background-size: cover;\n  filter: none;\n}\n@media (max-width: 600px) {\n  .room.room-public { background-position: 60% center; }\n  .room.room-private { background-position: 65% center; }\n}</style></head>"));document.close();
  }catch(e){status.textContent='展馆暂时无法打开：'+e.message;retry.hidden=false;}
 })();</script></body></html>
